@@ -87,7 +87,9 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
             isMotionEventSplittingEnabled = false
             setHasFixedSize(true)
             recycledViewPool.setMaxRecycledViews(AppListAdapter.ViewType.PRODUCT.ordinal, 30)
-            appListAdapter = AppListAdapter(source, mainActivity::navigateProduct)
+            appListAdapter = AppListAdapter(source, mainActivity::navigateProduct).apply {
+                this.sortOrder = viewModel.state.value.sortOrder
+            }
             adapter = appListAdapter
             systemBarsPadding()
             RecyclerFastScroller(this)
@@ -122,6 +124,7 @@ class AppListFragment() : Fragment(), CursorOwner.Callback {
                 }
                 launch {
                     viewModel.state.collect {
+                        appListAdapter.sortOrder = it.sortOrder
                         mainActivity.cursorOwner.attach(
                             callback = this@AppListFragment,
                             request = it.toRequest(source, searchQuery),

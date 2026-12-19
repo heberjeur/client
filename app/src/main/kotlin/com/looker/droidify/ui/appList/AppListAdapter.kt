@@ -15,6 +15,7 @@ import coil3.load
 import com.google.android.material.imageview.ShapeableImageView
 import com.looker.droidify.R
 import com.looker.droidify.database.Database
+import com.looker.droidify.datastore.model.SortOrder
 import com.looker.droidify.model.ProductItem
 import com.looker.droidify.model.Repository
 import com.looker.droidify.utility.common.extension.authentication
@@ -23,6 +24,7 @@ import com.looker.droidify.utility.common.extension.dp
 import com.looker.droidify.utility.common.extension.getColorFromAttr
 import com.looker.droidify.utility.common.extension.inflate
 import com.looker.droidify.utility.common.extension.setTextSizeScaled
+import com.looker.droidify.utility.common.formatDate
 import com.looker.droidify.utility.common.log
 import com.looker.droidify.utility.common.nullIfEmpty
 import com.looker.droidify.utility.extension.resources.TypefaceExtra
@@ -41,6 +43,7 @@ class AppListAdapter(
         val name = itemView.findViewById<TextView>(R.id.name)!!
         val status = itemView.findViewById<TextView>(R.id.status)!!
         val summary = itemView.findViewById<TextView>(R.id.summary)!!
+        val releaseDate = itemView.findViewById<TextView>(R.id.release_date)!!
         val icon = itemView.findViewById<ShapeableImageView>(R.id.icon)!!
 
         init {
@@ -103,6 +106,15 @@ class AppListAdapter(
                 if (isEmpty) {
                     notifyDataSetChanged()
                 }
+            }
+        }
+
+    var sortOrder: SortOrder = SortOrder.UPDATED
+        @SuppressLint("NotifyDataSetChanged")
+        set(value) {
+            if (field != value) {
+                field = value
+                notifyDataSetChanged()
             }
         }
 
@@ -213,10 +225,23 @@ class AppListAdapter(
                     background = context.corneredBackground
                     6.dp.let { setPadding(it, it, it, it) }
                 }
+
+                val timestamp = if (sortOrder == SortOrder.ADDED) {
+                    productItem.added.takeIf { it > 0 } ?: productItem.updated
+                } else {
+                    productItem.updated.takeIf { it > 0 } ?: productItem.added
+                }
+                val showDate = source == AppListFragment.Source.AVAILABLE && timestamp > 0
+                holder.releaseDate.isVisible = showDate
+                if (showDate) {
+                    holder.releaseDate.text = formatDate(timestamp)
+                }
+
                 val enabled = productItem.compatible || productItem.installedVersion.isNotEmpty()
                 holder.name.isEnabled = enabled
                 holder.status.isEnabled = enabled
                 holder.summary.isEnabled = enabled
+                holder.releaseDate.isEnabled = enabled
             }
 
             ViewType.LOADING -> {
